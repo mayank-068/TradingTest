@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaTrader Lab - Strategy Backtester & Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- SIDEBAR CONFIGURATION -->
+        <aside class="sidebar">
+            <header class="sidebar-header">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                <h1 class="brand-name">AlphaTrader Lab</h1>
+            </header>
+
+            <!-- Mode Toggle inside settings -->
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">
+                    <i data-lucide="sliders"></i> Testing Mode
+                </span>
+                <div class="mode-toggle">
+                    <button class="mode-toggle-btn active" id="mode-backtest-btn">
+                        <i data-lucide="play-circle"></i> Backtest
+                    </button>
+                    <button class="mode-toggle-btn" id="mode-sandbox-btn">
+                        <i data-lucide="graduation-cap"></i> Sandbox
+                    </button>
+                </div>
+            </div>
+
+            <!-- Asset & Market Settings -->
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">
+                    <i data-lucide="globe"></i> Market & Data
+                </span>
+                
+                <div class="form-group">
+                    <label for="asset-category-select">Asset Category</label>
+                    <select id="asset-category-select">
+                        <option value="nifty50">Nifty 50 Stocks</option>
+                        <option value="allfno">All NSE F&O Stocks</option>
+                        <option value="global">Crypto / Global Commodities</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="asset-select">Select Asset / Stock</label>
+                    <select id="asset-select">
+                        <!-- Populated dynamically by app.js -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="regime-select">Market Regime</label>
+                    <select id="regime-select">
+                        <option value="bull">Bull Market (Trend Up)</option>
+                        <option value="bear">Bear Market (Trend Down)</option>
+                        <option value="ranging">Ranging (Sideways)</option>
+                        <option value="volatile">High Volatility (Erratic)</option>
+                        <option value="crash">Black Swan Crash (Sudden)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <div class="input-slider-group">
+                        <div class="slider-header">
+                            <label for="bars-slider">Historical Bars</label>
+                            <span class="slider-val" id="bars-val">300</span>
+                        </div>
+                        <input type="range" id="bars-slider" min="100" max="600" step="50" value="300">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strategy Selection -->
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">
+                    <i data-lucide="cpu"></i> Strategy Engine
+                </span>
+                
+                <div class="form-group">
+                    <label for="strategy-select">Select Strategy</label>
+                    <select id="strategy-select">
+                        <option value="sma_cross">MA Crossover (SMA)</option>
+                        <option value="rsi_reversion">RSI Mean Reversion</option>
+                        <option value="bb_breakout">Bollinger Bands Breakout</option>
+                        <option value="custom">Custom Rule Builder</option>
+                    </select>
+                </div>
+
+                <!-- SMA Specific Parameters -->
+                <div id="sma-settings">
+                    <div class="form-group">
+                        <label for="param-sma-fast">Fast SMA Period</label>
+                        <input type="number" id="param-sma-fast" value="20" min="5" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="param-sma-slow">Slow SMA Period</label>
+                        <input type="number" id="param-sma-slow" value="50" min="10" max="200">
+                    </div>
+                </div>
+
+                <!-- RSI Specific Parameters -->
+                <div id="rsi-settings" style="display: none;">
+                    <div class="form-group">
+                        <label for="param-rsi-period">RSI Period</label>
+                        <input type="number" id="param-rsi-period" value="14" min="2" max="50">
+                    </div>
+                    <div class="form-group">
+                        <label for="param-rsi-oversold">Oversold Level</label>
+                        <input type="number" id="param-rsi-oversold" value="30" min="5" max="45">
+                    </div>
+                    <div class="form-group">
+                        <label for="param-rsi-overbought">Overbought Level</label>
+                        <input type="number" id="param-rsi-overbought" value="70" min="55" max="95">
+                    </div>
+                </div>
+
+                <!-- Bollinger Bands Parameters -->
+                <div id="bb-settings" style="display: none;">
+                    <div class="form-group">
+                        <label for="param-bb-period">BB Period</label>
+                        <input type="number" id="param-bb-period" value="20" min="5" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="param-bb-stddev">Standard Deviation</label>
+                        <input type="number" id="param-bb-stddev" value="2" min="0.5" max="4" step="0.1">
+                    </div>
+                </div>
+
+                <!-- Custom Rule Builder Interface -->
+                <div id="custom-settings" style="display: none;">
+                    <div class="custom-rules-container">
+                        <div class="rule-row">
+                            <span class="rule-row-title">BUY (LONG) SIGNAL</span>
+                            <div class="rule-flex">
+                                <select id="custom-buy-ind1">
+                                    <option value="price">Price</option>
+                                    <option value="rsi">RSI</option>
+                                    <option value="smaFast">SMA Fast</option>
+                                </select>
+                                <select id="custom-buy-op">
+                                    <option value="crossesBelow">crosses below</option>
+                                    <option value="crossesAbove">crosses above</option>
+                                    <option value="lessThan">&lt;</option>
+                                    <option value="greaterThan">&gt;</option>
+                                </select>
+                                <select id="custom-buy-ind2">
+                                    <option value="bbLower">BB Lower</option>
+                                    <option value="smaSlow">SMA Slow</option>
+                                    <option value="30">30</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="rule-row">
+                            <span class="rule-row-title">SELL (SHORT) SIGNAL</span>
+                            <div class="rule-flex">
+                                <select id="custom-sell-ind1">
+                                    <option value="price">Price</option>
+                                    <option value="rsi">RSI</option>
+                                    <option value="smaFast">SMA Fast</option>
+                                </select>
+                                <select id="custom-sell-op">
+                                    <option value="crossesAbove">crosses above</option>
+                                    <option value="crossesBelow">crosses below</option>
+                                    <option value="greaterThan">&gt;</option>
+                                    <option value="lessThan">&lt;</option>
+                                </select>
+                                <select id="custom-sell-ind2">
+                                    <option value="bbUpper">BB Upper</option>
+                                    <option value="smaSlow">SMA Slow</option>
+                                    <option value="70">70</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 10px; display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="custom-rules-auto" checked style="width: 14px; height: 14px;">
+                            <label for="custom-rules-auto" style="margin-bottom: 0; font-size: 0.75rem; cursor: pointer;">Auto-execute in Sandbox</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strategy-desc-box" id="strategy-description-box">
+                    Select a strategy to see its execution logic.
+                </div>
+            </div>
+
+            <!-- Risk Settings -->
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">
+                    <i data-lucide="shield-check"></i> Account & Risk
+                </span>
+                
+                <div class="form-group">
+                    <label for="capital-input">Starting Capital ($)</label>
+                    <input type="number" id="capital-input" value="10000" min="100" max="10000000">
+                </div>
+
+                <div class="form-group">
+                    <div class="input-slider-group">
+                        <div class="slider-header">
+                            <label for="sizing-slider">Position Sizing</label>
+                            <span class="slider-val" id="sizing-val">100%</span>
+                        </div>
+                        <input type="range" id="sizing-slider" min="10" max="100" step="5" value="100">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="fee-input">Transaction Fee (%)</label>
+                    <input type="number" id="fee-input" value="0.10" min="0" max="5" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label for="slippage-input">Avg Slippage (%)</label>
+                    <input type="number" id="slippage-input" value="0.05" min="0" max="5" step="0.01">
+                </div>
+
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label for="sl-input">Stop Loss (%)</label>
+                        <input type="number" id="sl-input" value="0" min="0" max="50" step="0.5" placeholder="0 = None">
+                    </div>
+                    <div>
+                        <label for="tp-input">Take Profit (%)</label>
+                        <input type="number" id="tp-input" value="0" min="0" max="100" step="0.5" placeholder="0 = None">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Command Trigger Buttons -->
+            <div class="btn-container">
+                <button class="btn btn-primary" id="run-backtest-btn">
+                    <i data-lucide="play"></i> Run Strategy
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <main class="main-content">
+            
+            <!-- PORTFOLIO PERFORMANCE METRICS -->
+            <section class="metrics-grid">
+                <!-- Current Portfolio Equity -->
+                <article class="metric-card neutral">
+                    <div class="metric-label">
+                        Net Profit
+                        <i data-lucide="wallet"></i>
+                    </div>
+                    <div class="metric-value" id="metric-net-profit">$0.00</div>
+                    <div class="metric-change" id="metric-return">+0.00%</div>
+                </article>
+
+                <!-- Trading Win Rate -->
+                <article class="metric-card neutral">
+                    <div class="metric-label">
+                        Win Rate
+                        <i data-lucide="percent"></i>
+                    </div>
+                    <div class="metric-value" id="metric-win-rate">0.0%</div>
+                    <div class="metric-label" id="metric-trades-count" style="text-transform: none; font-size: 0.688rem; font-weight: normal; margin-top: 4px; color: var(--color-text-secondary);">
+                        0 trades | Profit Factor: 0.0
+                    </div>
+                </article>
+
+                <!-- Peak Account Drawdown -->
+                <article class="metric-card neutral">
+                    <div class="metric-label">
+                        Max Drawdown
+                        <i data-lucide="trending-down"></i>
+                    </div>
+                    <div class="metric-value" id="metric-drawdown">0.00%</div>
+                    <div class="metric-label" style="text-transform: none; font-size: 0.688rem; font-weight: normal; margin-top: 4px; color: var(--color-text-secondary);">
+                        Maximum equity drawdown peak
+                    </div>
+                </article>
+
+                <!-- Sharpe Risk Ratio -->
+                <article class="metric-card neutral">
+                    <div class="metric-label">
+                        Sharpe Ratio
+                        <i data-lucide="activity"></i>
+                    </div>
+                    <div class="metric-value" id="metric-sharpe">0.00</div>
+                    <div class="metric-label" style="text-transform: none; font-size: 0.688rem; font-weight: normal; margin-top: 4px; color: var(--color-text-secondary);">
+                        Annualized risk-reward index
+                    </div>
+                </article>
+            </section>
+
+            <!-- CHARTS VISUALIZATION GRID -->
+            <section class="dashboard-grid">
+                
+                <!-- Main Candlestick Chart -->
+                <div class="panel">
+                    <header class="panel-header">
+                        <h2 class="panel-title">
+                            <i data-lucide="bar-chart-3"></i> Price Feed & Signals
+                        </h2>
+                        
+                        <!-- Panel control bindings -->
+                        <div class="panel-controls">
+                            <!-- Visual sandbox execution controls -->
+                            <div class="sim-controls" id="sandbox-playback-controls">
+                                <button class="sim-btn" id="sim-play-btn" title="Auto-advance sandbox ticks">
+                                    <i data-lucide="play"></i>
+                                </button>
+                                <button class="sim-btn" id="sim-step-btn" title="Step 1 bar forward">
+                                    <i data-lucide="arrow-right-circle"></i>
+                                </button>
+                                <span class="sim-speed-badge" id="sim-speed-1x" style="border: 1px solid var(--color-info); background: var(--color-info-bg); color: var(--color-info);">1x</span>
+                                <span class="sim-speed-badge" id="sim-speed-2x">2x</span>
+                                <span class="sim-speed-badge" id="sim-speed-5x">5x</span>
+                                <span class="sim-speed-badge" id="sim-speed-10x">10x</span>
+                            </div>
+                            
+                            <div style="width: 1px; height: 18px; background: var(--border-color); margin: 0 4px;"></div>
+                            
+                            <!-- Zooming -->
+                            <button class="sim-btn" id="chart-zoom-in" title="Zoom In">
+                                <i data-lucide="zoom-in"></i>
+                            </button>
+                            <button class="sim-btn" id="chart-zoom-out" title="Zoom Out">
+                                <i data-lucide="zoom-out"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="chart-container">
+                        <!-- Custom Canvas Candlestick Chart -->
+                        <canvas id="priceChart"></canvas>
+                        <!-- Floating canvas tooltip -->
+                        <div class="chart-tooltip" id="chart-tooltip"></div>
+                    </div>
+                    
+                    <!-- Scrolling slider right underneath -->
+                    <div style="padding: 4px 16px 12px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border-color);">
+                        <i data-lucide="move" style="width: 14px; height: 14px; color: var(--color-text-muted);"></i>
+                        <input type="range" id="chart-scroll-slider" min="0" max="250" value="0" style="flex-grow: 1;">
+                    </div>
+                </div>
+
+                <!-- Account Equity Curve Curve -->
+                <div class="panel performance-panel">
+                    <header class="panel-header">
+                        <h2 class="panel-title">
+                            <i data-lucide="line-chart"></i> Equity Curve
+                        </h2>
+                    </header>
+                    <div class="equity-chart-container">
+                        <canvas id="equityChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB SECTION (Trade Logs, Sandbox Sandbox Trading controls) -->
+            <section class="panel bottom-tabs-panel">
+                <nav class="tab-nav">
+                    <button class="tab-btn active" data-tab="log">
+                        <i data-lucide="history"></i> Trade History
+                    </button>
+                    <button class="tab-btn" data-tab="sandbox-console">
+                        <i data-lucide="terminal"></i> Sandbox Trade Terminal
+                    </button>
+                </nav>
+
+                <!-- TAB 1: Detailed Trade Log -->
+                <div class="tab-content active" id="tab-log">
+                    <div class="table-container">
+                        <table id="trade-log-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Entry Time</th>
+                                    <th>Type</th>
+                                    <th>Entry Price</th>
+                                    <th>Exit Time</th>
+                                    <th>Exit Price</th>
+                                    <th>Net PnL ($ / %)</th>
+                                    <th>Status</th>
+                                    <th>Close Trigger</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Trades injected dynamically -->
+                            </tbody>
+                        </table>
+                        
+                        <!-- Empty table placeholder -->
+                        <div class="empty-log" id="empty-log-state">
+                            <i data-lucide="info"></i>
+                            <div class="empty-log-title">No trades executed yet</div>
+                            <div>Set your rules and click "Run Strategy" to simulate executions.</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+                        <button class="btn btn-secondary" id="export-csv-btn" style="width: auto; padding: 8px 16px; font-size: 0.813rem;">
+                            <i data-lucide="download"></i> Export Trade Log to CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Sandbox Manual Trade Desk -->
+                <div class="tab-content" id="tab-sandbox-console">
+                    <div class="sandbox-widget" id="sandbox-controls-widget">
+                        <div class="sandbox-status-container">
+                            <span class="sandbox-dot" id="sandbox-status-dot"></span>
+                            <span id="sandbox-status-text" style="font-size: 0.875rem;">Sandbox mode disabled. Select "Sandbox Trading" mode to trade manually.</span>
+                        </div>
+                        
+                        <div class="sandbox-btn-group">
+                            <button class="sandbox-trade-btn sandbox-buy" id="sandbox-buy-btn" disabled>
+                                <i data-lucide="arrow-up-right"></i> BUY / LONG
+                            </button>
+                            <button class="sandbox-trade-btn sandbox-sell" id="sandbox-sell-btn" disabled>
+                                <i data-lucide="arrow-down-left"></i> SELL / SHORT
+                            </button>
+                            <button class="sandbox-trade-btn" id="sandbox-close-btn" style="background-color: #ffffff; border: 1px solid #cbd5e1; color: var(--color-text-primary);" disabled>
+                                <i data-lucide="x"></i> CLOSE POSITION
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="sandbox-guide">
+                        <h4>How to use the Strategy Sandbox:</h4>
+                        <ol style="margin-left: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
+                            <li>Select <strong>Sandbox</strong> under "Testing Mode" in the sidebar settings.</li>
+                            <li>The simulator will lock to the first 50 bars. Use the Play/Pause <i data-lucide="play" style="width:12px;height:12px;display:inline;"></i> and Step Forward <i data-lucide="arrow-right-circle" style="width:12px;height:12px;display:inline;"></i> buttons in the Price Feed header to advance time.</li>
+                            <li>Click the **BUY / LONG** or **SELL / SHORT** buttons to enter trades manually based on your indicators, or let the strategy execute automatically if configured.</li>
+                            <li>Watch your equity curve track your trading decisions tick-by-tick!</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- SCRIPT DEPENDENCIES -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="fo_stocks.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
